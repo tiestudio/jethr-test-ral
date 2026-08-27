@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAL → Netto · Calcolatore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #f2f1ec;
+    --card: #fbfbf9;
+    --ink: #1a1c1a;
+    --ink-soft: #565a55;
+    --line: #dcdbd3;
+    --keep: #1f6b4a;      /* verde: ciò che resta (netto) */
+    --keep-tint: #e5efe9;
+    --take: #b8562f;      /* ambra/ruggine: ciò che viene trattenuto */
+    --take-tint: #f4e7df;
+    --inps: #c98a2b;
+    --irpef: #b8562f;
+    --add: #8a6d3b;
+    --focus: #1f6b4a;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(26,28,26,.04), 0 8px 30px rgba(26,28,26,.06);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", system-ui, sans-serif;
+    line-height: 1.5;
+    font-size: 16px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* ---------- Header ---------- */
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 0 0 14px;
+  }
+  h1 {
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 600; font-size: clamp(30px, 6vw, 46px);
+    line-height: 1.05; letter-spacing: -.02em; margin: 0 0 12px;
+  }
+  h1 .arrow { color: var(--keep); }
+  .lede { font-size: 17px; color: var(--ink-soft); max-width: 52ch; margin: 0 0 20px; }
+  .ipotesi {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    font-size: 13px;
+  }
+  .chip {
+    font-family: "IBM Plex Mono", monospace; font-size: 12px;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 5px 10px; border-radius: 999px; color: var(--ink-soft);
+  }
+  .chip b { color: var(--ink); font-weight: 500; }
+  /* chip "live": riflette un parametro modificabile, non un'ipotesi fissa */
+  .chip.live {
+    background: #fff; border: 1px dashed var(--keep); color: var(--keep);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    font-weight: 500; transition: background .15s;
+  }
+  .chip.live:hover { background: var(--keep-tint); }
+  .chip.live b { color: var(--keep); }
+  .chip.live .dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--keep); flex: none;
+  }
+  .ipotesi-hint {
+    font-size: 12.5px; color: var(--ink-soft); margin: 10px 0 0;
+  }
+  .ipotesi-hint b { color: var(--keep); font-weight: 500; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 26px; margin-top: 26px;
+  }
+
+  /* ---------- Input ---------- */
+  .input-row { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; }
+  .field { flex: 1 1 240px; }
+  label.lbl {
+    display: block; font-size: 13px; font-weight: 500;
+    color: var(--ink-soft); margin-bottom: 8px;
+  }
+  .ral-input {
+    position: relative; display: flex; align-items: center;
+    border: 1.5px solid var(--line); border-radius: 10px;
+    background: #fff; transition: border-color .15s;
+  }
+  .ral-input:focus-within { border-color: var(--focus); }
+  .ral-input span.cur {
+    padding: 0 4px 0 14px; font-family: "IBM Plex Mono", monospace;
+    color: var(--ink-soft); font-size: 22px;
+  }
+  .ral-input input {
+    border: none; outline: none; background: transparent;
+    font-family: "IBM Plex Mono", monospace; font-size: 22px; font-weight: 500;
+    padding: 12px 14px 12px 2px; width: 100%; color: var(--ink);
+  }
+  .seg {
+    display: inline-flex; border: 1.5px solid var(--line);
+    border-radius: 10px; overflow: hidden; background: #fff;
+  }
+  .seg button {
+    border: none; background: transparent; cursor: pointer;
+    font-family: "IBM Plex Mono", monospace; font-size: 15px;
+    padding: 12px 18px; color: var(--ink-soft); transition: background .15s, color .15s;
+  }
+  .seg button[aria-pressed="true"] { background: var(--keep); color: #fff; }
+
+  .calcola {
+    margin-top: 22px; width: 100%;
+    font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 17px;
+    background: var(--ink); color: var(--paper); border: none;
+    padding: 15px; border-radius: 10px; cursor: pointer;
+    transition: transform .06s, background .15s;
+  }
+  .calcola:hover { background: #000; }
+  .calcola:active { transform: translateY(1px); }
+
+  /* ---------- Results ---------- */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  /* ---------- Warning banner (semplificazioni oltre certe soglie) ---------- */
+  .warn-banner {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: #fdf6ea; border: 1px solid #ecd9ad; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 22px; font-size: 13.5px; color: #6b5216;
+  }
+  .warn-banner[hidden] { display: none; }
+  .warn-banner .icon {
+    flex: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--inps); color: #fff; font-weight: 700; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .warn-banner .body b { color: #4d3b0f; }
+  .warn-banner ul { margin: 8px 0 0; padding-left: 18px; }
+  .warn-banner li { margin: 3px 0; }
+
+  .headline { display: flex; flex-wrap: wrap; gap: 16px; }
+  .big-num { flex: 1 1 200px; }
+  .big-num .cap {
+    font-size: 13px; color: var(--ink-soft); margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .big-num .val {
+    font-family: "Space Grotesk", sans-serif; font-weight: 700;
+    font-size: clamp(28px, 5vw, 38px); letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-num.keep .val { color: var(--keep); }
+  .big-num.sub .val { font-size: clamp(22px, 4vw, 28px); color: var(--ink); }
+  .big-num .val .dec { font-size: .58em; font-weight: 600; opacity: .65; letter-spacing: 0; }
+
+  /* ---------- Waterfall (signature) ---------- */
+  .waterfall { margin-top: 30px; }
+  .wf-title {
+    font-family: "IBM Plex Mono", monospace; font-size: 12px;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft);
+    margin-bottom: 16px;
+  }
+  .wf-bar { display: flex; height: 46px; border-radius: 8px; overflow: hidden; }
+  .wf-seg {
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-family: "IBM Plex Mono", monospace; font-size: 12px;
+    min-width: 2px; transition: width .7s cubic-bezier(.2,.7,.2,1);
+    overflow: hidden; white-space: nowrap;
+  }
+  .wf-seg.inps { background: var(--inps); }
+  .wf-seg.irpef { background: var(--irpef); }
+  .wf-seg.add { background: var(--add); }
+  .wf-seg.netto { background: var(--keep); }
+  .wf-legend {
+    display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 16px;
+    font-size: 13px;
+  }
+  .wf-legend .item { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .wf-legend b { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Breakdown table (flexbox: importo a sx, etichetta a dx) ---------- */
+  .breakdown { margin-top: 30px; border-top: 1px solid var(--line); }
+  .brow { padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .brow-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .brow .left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .brow .amt {
+    font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 16px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink);
+  }
+  .brow .meta {
+    font-size: 12.5px; color: var(--ink-soft); font-family: "IBM Plex Mono", monospace;
+  }
+  .brow .name {
+    display: flex; align-items: center; gap: 8px; justify-content: flex-end;
+    text-align: right; font-weight: 500; margin-left: auto;
+  }
+  .brow.take .amt { color: var(--take); }
+  .brow.take .amt::before { content: "−"; margin-right: 1px; }
+  .brow.base .amt { color: var(--ink); }
+  /* riga la cui prossima sorella è una sotto-voce: niente divisore, si "attaccano" */
+  .brow.has-subrow { border-bottom: none; padding-bottom: 8px; }
+  /* sotto-voce: riquadro rientrato e distinto, agganciato con un connettore a gomito */
+  .brow.subinfo {
+    padding: 0 0 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brow.subinfo .brow-top {
+    position: relative;
+    margin-left: 40px;
+    padding: 10px 14px;
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
+  /* connettore: linea verticale dal bordo della riga sopra + gomito orizzontale nel box */
+  .brow.subinfo .brow-top::before {
+    content: "";
+    position: absolute;
+    left: -22px; top: -14px;
+    width: 14px; height: 24px;
+    border-left: 1.5px solid var(--line);
+    border-bottom: 1.5px solid var(--line);
+    border-bottom-left-radius: 6px;
+  }
+  .brow.subinfo .amt { color: var(--ink-soft); font-weight: 400; font-size: 13.5px; }
+  .brow.subinfo .name { font-weight: 400; color: var(--ink-soft); font-size: 12.5px; }
+  .brow.subinfo .meta { font-size: 11.5px; }
+  .brow.total { border-bottom: none; padding-top: 18px; }
+  .brow.total .amt {
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 18px; color: var(--keep);
+  }
+  .brow.total .name {
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 18px;
+  }
+  @media (max-width: 480px) {
+    .brow.subinfo .brow-top { margin-left: 24px; }
+    .brow.subinfo .brow-top::before { left: -14px; width: 8px; }
+  }
+
+  /* info button + popover */
+  .info {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-soft);
+    width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+    font-size: 12px; font-weight: 600; line-height: 1; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: "Space Grotesk", sans-serif;
+  }
+  .info:hover, .info[aria-expanded="true"] { border-color: var(--keep); color: var(--keep); }
+  .pop {
+    margin-top: 10px;
+    background: var(--keep-tint); border: 1px solid #cfe0d6;
+    border-radius: 10px; padding: 14px 16px; font-size: 14px;
+    display: none;
+  }
+  .pop.open { display: block; }
+  .pop p { margin: 0 0 8px; }
+  .pop .rate {
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+    color: var(--keep); font-weight: 500;
+  }
+  .pop a { color: var(--keep); text-decoration: underline; font-size: 13px; word-break: break-all; }
+
+  /* ---------- Settings ---------- */
+  details.settings { margin-top: 26px; }
+  details.settings > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px;
+    font-family: "Space Grotesk", sans-serif; font-size: 16px; font-weight: 600;
+    color: var(--ink); padding: 18px 20px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); transition: border-color .15s;
+  }
+  details.settings > summary:hover { border-color: var(--keep); }
+  details.settings > summary::-webkit-details-marker { display: none; }
+  details.settings > summary .gear { font-size: 17px; flex: none; }
+  details.settings > summary .hint {
+    font-family: "Inter", sans-serif; font-weight: 400; font-size: 14px;
+    color: var(--ink-soft); margin-left: -4px;
+  }
+  details.settings > summary .chevron {
+    margin-left: auto; flex: none; color: var(--ink-soft);
+    transition: transform .2s ease;
+  }
+  details.settings[open] > summary { border-color: var(--keep); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  details.settings[open] > summary .chevron { transform: rotate(180deg); }
+  details.settings[open] > .card { border-top: none; border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
+  @media (max-width: 520px) {
+    details.settings > summary .hint { display: none; }
+  }
+  .settings-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px; padding: 8px 2px 4px;
+  }
+  .sfield label { display: block; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; }
+  .sfield input, .sfield select {
+    width: 100%; padding: 9px 11px; border: 1.5px solid var(--line);
+    border-radius: 8px; background: #fff; font-family: "IBM Plex Mono", monospace;
+    font-size: 14px; color: var(--ink);
+  }
+  .sfield input:focus, .sfield select:focus { outline: none; border-color: var(--focus); }
+  .toggle-row { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
+  .toggle-row input { width: auto; }
+  .toggle-row label { margin: 0; font-size: 13px; color: var(--ink); }
+  .settings-note {
+    grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-soft);
+    background: var(--paper); border-radius: 8px; padding: 12px 14px; margin-top: 4px;
+  }
+  .settings-note b { color: var(--ink); font-weight: 500; }
+
+  footer {
+    margin-top: 40px; font-size: 12.5px; color: var(--ink-soft);
+    font-family: "IBM Plex Mono", monospace; text-align: center;
+  }
+
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+  @media (max-width: 520px) {
+    .card { padding: 20px; }
+    .seg { width: 100%; }
+    .seg button { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Retribuzione netta · prototipo</p>
+    <h1>Dalla RAL al netto, <span class="arrow">voce per voce</span></h1>
+    <p class="lede">Inserisci la retribuzione annua lorda: vedi quanto arriva netto e ogni trattenuta applicata sul lordo, con la fonte di ciascuna.</p>
+    <div class="ipotesi">
+      <span class="chip"><b>Impiegato</b> t. indeterminato</span>
+      <span class="chip"><b>Milano</b> · Lombardia</span>
+      <button type="button" class="chip live" id="chipAnnoBtn" title="Parametro modificabile — clicca per cambiarlo">
+        <span class="dot"></span>anno <b id="chipAnno">2025</b>
+      </button>
+      <span class="chip">nessuna agevolazione</span>
+    </div>
+    <p class="ipotesi-hint">Le prime tre sono ipotesi fisse del prototipo. <b>Anno</b> riflette invece i parametri qui sotto — modificalo lì.</p>
+  </header>
+
+  <!-- INPUT -->
+  <section class="card">
+    <div class="input-row">
+      <div class="field">
+        <label class="lbl" for="ral">Retribuzione annua lorda (RAL)</label>
+        <div class="ral-input">
+          <span class="cur">€</span>
+          <input id="ral" type="text" inputmode="numeric" placeholder="35.000" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field" style="flex:0 1 auto">
+        <label class="lbl" for="">Vista mensile su</label>
+        <div class="seg" role="group" aria-label="Mensilità">
+          <button type="button" data-mens="12" aria-pressed="false">12</button>
+          <button type="button" data-mens="13" aria-pressed="true">13</button>
+        </div>
+      </div>
+    </div>
+    <button class="calcola" id="btnCalcola">Calcola il netto</button>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="card" id="results" aria-live="polite">
+    <div class="warn-banner" id="warnBanner" hidden></div>
+    <div class="headline">
+      <div class="big-num keep">
+        <div class="cap">Netto annuo</div>
+        <div class="val" id="nettoAnnuo">–</div>
+      </div>
+      <div class="big-num sub">
+        <div class="cap">Netto mensile <span id="mensLabel">(su 13)</span></div>
+        <div class="val" id="nettoMensile">–</div>
+      </div>
+      <div class="big-num sub">
+        <div class="cap">Totale trattenute</div>
+        <div class="val" id="totTrattenute">–</div>
+      </div>
+    </div>
+
+    <!-- Waterfall -->
+    <div class="waterfall">
+      <div class="wf-title">Come si distribuisce il lordo</div>
+      <div class="wf-bar" id="wfBar"></div>
+      <div class="wf-legend" id="wfLegend"></div>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="breakdown" id="breakdown"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <details class="settings" id="settingsPanel">
+    <summary>
+      <span class="gear">⚙</span>
+      <span>Ipotesi e parametri di calcolo</span>
+      <span class="hint">modifica ciò che varia caso per caso</span>
+      <span class="chevron" aria-hidden="true">⌄</span>
+    </summary>
+    <div class="card">
+      <div class="settings-grid">
+        <div class="sfield">
+          <label for="setAnno">Anno fiscale</label>
+          <select id="setAnno">
+            <option value="2025">2025 — 2° scaglione 35%</option>
+            <option value="2026">2026 — 2° scaglione 33%</option>
+          </select>
+        </div>
+        <div class="sfield">
+          <label for="setInps">Aliquota INPS dipendente</label>
+          <input id="setInps" type="number" step="0.01" value="9.19" /> 
+        </div>
+        <div class="sfield">
+          <label for="setReg">Add. regionale max (%)</label>
+          <input id="setReg" type="number" step="0.01" value="1.72" title="Aliquota terzo scaglione Lombardia; le fasce inferiori restano progressive" />
+        </div>
+        <div class="sfield">
+          <label for="setCom">Add. comunale (%)</label>
+          <input id="setCom" type="number" step="0.01" value="0.80" />
+        </div>
+        <div class="toggle-row">
+          <input id="setIncludiAdd" type="checkbox" checked />
+          <label for="setIncludiAdd">Includi le addizionali nel netto annuo (si versano di fatto l'anno successivo)</label>
+        </div>
+        <div class="settings-note">
+          <b>Assunzioni non parametrizzate:</b> reddito complessivo ≈ imponibile fiscale · nessun familiare a carico · bonus esente sotto i 20.000&nbsp;€ non modellato · aliquota INPS aggiuntiva 1% e massimale contributivo ignorati. L'aliquota regionale usa comunque la progressione a scaglioni della Lombardia; il campo qui sopra imposta la fascia più alta.
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <footer>Prototipo dimostrativo · non sostituisce CU / 730 / consulente</footer>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIG — ogni valore è un parametro modificabile (vedi pannello Ipotesi)
+   ========================================================================= */
+const CONFIG = {
+  anno: "2025",
+  mensilita: 13,
+  includiAddizionali: true,
+  inps: { aliquotaDipendente: 0.0919 },
+  irpef: {
+    "2025": [ {soglia:28000,aliquota:0.23}, {soglia:50000,aliquota:0.35}, {soglia:null,aliquota:0.43} ],
+    "2026": [ {soglia:28000,aliquota:0.23}, {soglia:50000,aliquota:0.33}, {soglia:null,aliquota:0.43} ],
+  },
+  detrazioniLavoro: {
+    fasciaBassa: { limite:15000, importo:1955, minimo:690 },
+    fasciaMedia: { limite:28000, base:1910, extra:1190, divisore:13000, riferimento:28000 },
+    fasciaAlta:  { limite:50000, base:1910, divisore:22000, riferimento:50000 },
+    maggiorazione65: { da:25000, a:35000, importo:65 },
+  },
+  ulterioreDetrazione: { da:20000, aFissa:32000, a:40000, importoFisso:1000, divisore:8000, riferimento:40000 },
+  addizionali: {
+    regionale: { nome:"Lombardia", scaglioni:[
+      {soglia:15000,aliquota:0.0123},{soglia:28000,aliquota:0.0158},
+      {soglia:50000,aliquota:0.0172},{soglia:null,aliquota:0.0173} ] },
+    comunale: { nome:"Milano", aliquota:0.008, esenzioneFinoA:23000 },
+  },
+};
+
+/* =========================================================================
+   ENGINE — funzione pura RAL → breakdown completo
+   ========================================================================= */
+function calcolaAScaglioni(imponibile, scaglioni){
+  let imposta=0, precedente=0; const dettaglio=[];
+  for(const s of scaglioni){
+    const tetto = s.soglia===null ? Infinity : s.soglia;
+    if(imponibile<=precedente) break;
+    const quota = Math.min(imponibile,tetto)-precedente;
+    imposta += quota*s.aliquota;
+    dettaglio.push({da:precedente,a:s.soglia,aliquota:s.aliquota,importo:quota*s.aliquota});
+    precedente = tetto;
+  }
+  return {imposta, dettaglio};
+}
+function calcolaDetrazioneLavoro(r, cfg){
+  const d=cfg.detrazioniLavoro; let imp;
+  if(r<=d.fasciaBassa.limite) imp=d.fasciaBassa.importo;
+  else if(r<=d.fasciaMedia.limite) imp=d.fasciaMedia.base+d.fasciaMedia.extra*((d.fasciaMedia.riferimento-r)/d.fasciaMedia.divisore);
+  else if(r<=d.fasciaAlta.limite) imp=d.fasciaAlta.base*((d.fasciaAlta.riferimento-r)/d.fasciaAlta.divisore);
+  else imp=0;
+  const m=d.maggiorazione65; if(r>m.da && r<=m.a) imp+=m.importo;
+  if(r>d.fasciaBassa.limite && r<=d.fasciaAlta.limite) imp=Math.max(imp,d.fasciaBassa.minimo);
+  return Math.max(0,imp);
+}
+function calcolaUlterioreDetrazione(r, cfg){
+  const u=cfg.ulterioreDetrazione;
+  if(r<=u.da || r>u.a) return 0;
+  if(r<=u.aFissa) return u.importoFisso;
+  return u.importoFisso*((u.riferimento-r)/u.divisore);
+}
+function calcolaNetto(ral, cfg){
+  const contributiInps = ral*cfg.inps.aliquotaDipendente;
+  const imponibileFiscale = ral-contributiInps;
+  const reddito = imponibileFiscale;
+  const {imposta:irpefLorda} = calcolaAScaglioni(imponibileFiscale, cfg.irpef[cfg.anno]);
+  const detrLavoro = calcolaDetrazioneLavoro(reddito,cfg);
+  const detrUlt = calcolaUlterioreDetrazione(reddito,cfg);
+  const irpefNetta = Math.max(0, irpefLorda-detrLavoro-detrUlt);
+  const {imposta:addReg} = calcolaAScaglioni(imponibileFiscale, cfg.addizionali.regionale.scaglioni);
+  const addCom = imponibileFiscale<=cfg.addizionali.comunale.esenzioneFinoA ? 0 : imponibileFiscale*cfg.addizionali.comunale.aliquota;
+  const addTot = cfg.includiAddizionali ? addReg+addCom : 0;
+  const nettoAnnuo = ral-contributiInps-irpefNetta-addTot;
+  return {
+    ral, contributiInps, imponibileFiscale,
+    irpef:{lorda:irpefLorda, detrLavoro, detrUlt, netta:irpefNetta},
+    addizionali:{regionale:addReg, comunale:addCom, totale:addTot, incluse:cfg.includiAddizionali},
+    totaleTrattenute: contributiInps+irpefNetta+addTot,
+    nettoAnnuo, nettoMensile: nettoAnnuo/cfg.mensilita,
+  };
+}
+
+/* =========================================================================
+   TESTI TOOLTIP — spiegazione + aliquota + fonte per ogni voce
+   ========================================================================= */
+const SPIEGA = {
+  inps: {
+    testo: "Contributi previdenziali a carico del dipendente, trattenuti in busta paga. Si applicano sulla RAL e finanziano la pensione. Il resto del contributo (23,81%) è a carico del datore di lavoro.",
+    rate: "9,19% sulla RAL (settore privato, FPLD)",
+    fonte: "https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/aliquote-contributive.html",
+    fonteLabel: "INPS — Aliquote contributive",
+  },
+  irpef: {
+    testo: "Imposta progressiva sul reddito. Si calcola sull'imponibile fiscale (RAL meno contributi) applicando aliquote crescenti solo alla porzione di reddito di ciascuno scaglione. Da questa imposta lorda si sottraggono le detrazioni.",
+    rate: "23% fino a 28k · 35% 28–50k · 43% oltre 50k (2025)",
+    fonte: "https://www.normattiva.it/eli/stato/LEGGE/2024/12/30/207/ORIGINAL",
+    fonteLabel: "Normattiva — L. 207/2024, art. 1",
+  },
+  detrazioni: {
+    testo: "Detrazione da lavoro dipendente (art. 13 TUIR) più l'ulteriore detrazione per il taglio del cuneo 2025. Riducono l'IRPEF lorda e decrescono all'aumentare del reddito.",
+    rate: "Fino a 1.955 € + fino a 1.000 € (redditi 20–40k)",
+    fonte: "https://www.agenziaentrate.gov.it/portale/documents/20143/8410823/Circolare+lavoro+dipendente+LB2025+DD+IRPEF+n.+4+del+16+maggio+2025.pdf/36979eaa-9fc5-a4ec-a7aa-136497c53f91",
+    fonteLabel: "Agenzia delle Entrate — Circolare n. 4/E del 2025",
+  },
+  addReg: {
+    testo: "Addizionale regionale IRPEF della Lombardia, progressiva sugli stessi scaglioni dell'IRPEF. Si calcola sull'imponibile fiscale.",
+    rate: "1,23% → 1,73% per scaglione (Lombardia)",
+    fonte: "https://www.regione.lombardia.it/bollo-auto-e-tributi-regionali/red-addizionale-regionale-irpef",
+    fonteLabel: "Regione Lombardia",
+  },
+  addCom: {
+    testo: "Addizionale comunale IRPEF del Comune di Milano, aliquota unica sull'imponibile fiscale. Esente per imponibile fino a 23.000 €.",
+    rate: "0,80% · esente fino a 23.000 €",
+    fonte: "https://servizicrm.comune.milano.it/centro-supporto/KA-01934/Aliquota-addizionale-comunale-IRPEF",
+    fonteLabel: "Comune di Milano",
+  },
+};
+
+/* =========================================================================
+   UI
+   ========================================================================= */
+const eur = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0,useGrouping:"always"});
+const eur2 = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"});
+// come eur2 ma con i centesimi in <span class="dec"> per renderli più piccoli nei summary
+const eurBig = n => {
+  const m = eur2(n).match(/^([\d.]+)(,\d{2})(.*)$/);
+  return m ? `${m[1]}<span class="dec">${m[2]}</span>${m[3]}` : eur2(n);
+};
+const $ = s => document.querySelector(s);
+
+const ralInput = $("#ral");
+// formatta con separatore migliaia mentre si scrive
+ralInput.addEventListener("input", e => {
+  const raw = e.target.value.replace(/\D/g,"");
+  e.target.value = raw ? Number(raw).toLocaleString("it-IT") : "";
+});
+function getRal(){ return Number(ralInput.value.replace(/\D/g,"")) || 0; }
+
+// toggle mensilità
+document.querySelectorAll(".seg button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true");
+    CONFIG.mensilita = Number(b.dataset.mens);
+    if($("#results").classList.contains("show")) render();
+  });
+});
+
+// settings → config
+function syncSettings(){
+  CONFIG.anno = $("#setAnno").value;
+  CONFIG.inps.aliquotaDipendente = (Number($("#setInps").value)||0)/100;
+  const reg = (Number($("#setReg").value)||0)/100;
+  // il campo imposta la fascia più alta; manteniamo la progressione proporzionata
+  CONFIG.addizionali.regionale.scaglioni[3].aliquota = reg;
+  CONFIG.addizionali.regionale.scaglioni[2].aliquota = reg; // 28–50k = stessa fascia editata
+  CONFIG.addizionali.comunale.aliquota = (Number($("#setCom").value)||0)/100;
+  CONFIG.includiAddizionali = $("#setIncludiAdd").checked;
+  $("#chipAnno").textContent = CONFIG.anno;
+}
+["setAnno","setInps","setReg","setCom","setIncludiAdd"].forEach(id => {
+  $("#"+id).addEventListener("change", () => {
+    syncSettings();
+    if($("#results").classList.contains("show")) render();
+  });
+});
+
+// la chip "anno" è live, non un'ipotesi fissa: apre i parametri e ci porta l'attenzione
+$("#chipAnnoBtn").addEventListener("click", () => {
+  const panel = $("#settingsPanel");
+  panel.open = true;
+  panel.scrollIntoView({behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center"});
+  $("#setAnno").focus();
+});
+
+$("#btnCalcola").addEventListener("click", () => {
+  syncSettings();
+  render();
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("#results").scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"nearest"});
+});
+ralInput.addEventListener("keydown", e => { if(e.key==="Enter") $("#btnCalcola").click(); });
+
+function render(){
+  const ral = getRal();
+  if(ral<=0){ ralInput.focus(); return; }
+  const r = calcolaNetto(ral, CONFIG);
+
+  // ---- Warning: semplificazioni che diventano rilevanti sopra ~50.000 € ----
+  const warn = $("#warnBanner");
+  if(ral > 50000){
+    const punti = [];
+    if(ral > 55008){
+      punti.push("Oltre ~55.008 € di RAL, l'INPS applica un'aliquota aggiuntiva dell'1% sulla quota eccedente (non inclusa nel calcolo).");
+    }
+    if(ral > 120000){
+      punti.push("Oltre il massimale contributivo (~120.000 €/anno), non si versano più contributi IVS sulla parte eccedente — il calcolo continua invece ad applicare il 9,19% su tutta la RAL.");
+    }
+    if(CONFIG.anno === "2026" && r.imponibileFiscale > 200000){
+      punti.push("Dal 2026, sopra i 200.000 € di reddito complessivo si applica un meccanismo di sterilizzazione del beneficio della riduzione IRPEF, non modellato qui.");
+    }
+    punti.push("Il calcolo assume nessun altro reddito o onere deducibile: sopra i 75.000 € la normativa introduce limiti aggiuntivi alle detrazioni per spese, qui non considerati.");
+    warn.hidden = false;
+    warn.innerHTML = `
+      <span class="icon">!</span>
+      <div class="body">
+        <b>Sopra i 50.000 € il risultato è meno preciso.</b> Il prototipo è stato validato sul caso standard; a questo livello di reddito entrano in gioco regole che qui sono state semplificate:
+        <ul>${punti.map(p => `<li>${p}</li>`).join("")}</ul>
+      </div>`;
+  } else {
+    warn.hidden = true;
+    warn.innerHTML = "";
+  }
+
+  $("#results").classList.add("show");
+  $("#nettoAnnuo").innerHTML = eurBig(r.nettoAnnuo);
+  $("#nettoMensile").innerHTML = eurBig(r.nettoMensile);
+  $("#totTrattenute").innerHTML = eurBig(r.totaleTrattenute);
+  $("#mensLabel").textContent = "(su "+CONFIG.mensilita+")";
+
+  // ---- Waterfall ----
+  const segs = [
+    {cls:"inps",  label:"INPS",       val:r.contributiInps},
+    {cls:"irpef", label:"IRPEF",      val:r.irpef.netta},
+    {cls:"add",   label:"Addizionali",val:r.addizionali.totale},
+    {cls:"netto", label:"Netto",      val:r.nettoAnnuo},
+  ].filter(s => s.val > 0);
+  const bar = $("#wfBar"); bar.innerHTML="";
+  const legend = $("#wfLegend"); legend.innerHTML="";
+  const colorVar = {inps:"--inps",irpef:"--irpef",add:"--add",netto:"--keep"};
+  segs.forEach(s => {
+    const pct = (s.val/ral)*100;
+    const d = document.createElement("div");
+    d.className = "wf-seg "+s.cls;
+    d.style.width = pct+"%";
+    d.title = s.label+" · "+eur2(s.val);
+    if(pct>9) d.textContent = Math.round(pct)+"%";
+    bar.appendChild(d);
+    const li = document.createElement("div");
+    li.className="item";
+    li.innerHTML = `<span class="swatch" style="background:var(${colorVar[s.cls]})"></span>${s.label} <b>${eur(s.val)}</b>`;
+    legend.appendChild(li);
+  });
+
+  // ---- Breakdown ----
+  const bd = $("#breakdown"); bd.innerHTML="";
+  const rows = [
+    {name:"Retribuzione annua lorda", meta:"punto di partenza", amt:r.ral, type:"base"},
+    {name:"Contributi INPS", meta:`${(CONFIG.inps.aliquotaDipendente*100).toLocaleString("it-IT")}% sulla RAL`, amt:r.contributiInps, type:"take", key:"inps"},
+    {name:"IRPEF netta", meta:`lorda ${eur2(r.irpef.lorda)} − detrazioni ${eur2(r.irpef.detrLavoro+r.irpef.detrUlt)}`, amt:r.irpef.netta, type:"take", key:"irpef"},
+    {name:"di cui detrazioni applicate", meta:"lavoro dipendente + cuneo", amt:r.irpef.detrLavoro+r.irpef.detrUlt, type:"subinfo", key:"detrazioni"},
+  ];
+  if(r.addizionali.incluse){
+    rows.push({name:"Addizionale regionale", meta:"Lombardia · progressiva", amt:r.addizionali.regionale, type:"take", key:"addReg"});
+    rows.push({name:"Addizionale comunale", meta:r.addizionali.comunale>0?"Milano · 0,80%":"Milano · esente ≤ 23k", amt:r.addizionali.comunale, type:"take", key:"addCom"});
+  }
+  rows.push({name:"Netto annuo", meta:"", amt:r.nettoAnnuo, type:"total"});
+
+  rows.forEach((row,i) => {
+    const div = document.createElement("div");
+    const nextIsSub = rows[i+1] && rows[i+1].type === "subinfo";
+    div.className = "brow "+row.type+(nextIsSub?" has-subrow":"");
+    const info = row.key ? `<button class="info" aria-expanded="false" aria-label="Spiegazione ${row.name}">i</button>` : "";
+    div.innerHTML = `
+      <div class="brow-top">
+        <div class="left">
+          <div class="amt">${eur2(row.amt)}</div>
+          ${row.meta?`<div class="meta">${row.meta}</div>`:""}
+        </div>
+        <div class="name">${row.name}${info}</div>
+      </div>
+    `;
+    // popover
+    if(row.key){
+      const sp = SPIEGA[row.key];
+      const pop = document.createElement("div");
+      pop.className="pop";
+      pop.innerHTML = `<p>${sp.testo}</p><p class="rate">${sp.rate}</p><a href="${sp.fonte}" target="_blank" rel="noopener">${sp.fonteLabel} ↗</a>`;
+      div.appendChild(pop);
+      const btn = div.querySelector(".info");
+      btn.addEventListener("click", () => {
+        const open = pop.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open);
+      });
+    }
+    bd.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>
