@@ -26,7 +26,7 @@ const CONFIG = {
 
   // Se true, le addizionali regionale/comunale vengono sottratte dal netto.
   // (Di fatto si pagano l'anno successivo: includerle è una scelta di modello.)
-  includiAddizionali: true,
+  includiAddizionali: false, // default: esclude le addizionali (allineato all'esempio ufficiale 28.617,43 €)
 
   // --- CONTRIBUTI INPS (quota a carico del dipendente) ---
   inps: {

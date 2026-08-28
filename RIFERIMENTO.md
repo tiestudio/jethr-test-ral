@@ -163,9 +163,11 @@ Fonte (ufficiale): Agenzia delle Entrate, Circolare n. 4/E del 16/05/2025, stess
   https://servizicrm.comune.milano.it/centro-supporto/KA-01934/Aliquota-addizionale-comunale-IRPEF
 
 > **Scelta di modello:** le addizionali si versano di fatto l'anno successivo.
-> Includerle o meno nel "netto annuo" è una scelta legittima → gestita dal flag
-> `includiAddizionali` in config. Molti calcolatori online (e l'esempio ufficiale
-> dei 40k) le **escludono**.
+> Includerle o meno nel "netto annuo" è una scelta legittima. Il calcolatore le
+> **esclude di default** (allineandosi all'esempio ufficiale dei 40k e alla
+> maggioranza dei calcolatori online), ma offre un interruttore direttamente
+> nella schermata dei risultati per includerle e vedere l'impatto (~824 € sul
+> caso RAL 40.000 €) — gestito dal flag `includiAddizionali` in config.
 
 ---
 
@@ -212,7 +214,10 @@ le formule ufficiali restano quelle citate nelle sezioni 1–4):
 1. reddito complessivo ≈ imponibile fiscale (no altri redditi/oneri deducibili)
 2. contratto a tempo indeterminato, nessuna agevolazione
 3. nessun familiare a carico
-4. aliquota INPS aggiuntiva 1% e massimale contributivo ignorati
-5. bonus esente sotto i 20.000 € non modellato
+4. aliquota INPS aggiuntiva 1% (oltre ~55.008 € di RAL) e massimale contributivo
+   (~120.000 €/anno) ignorati
+5. bonus esente sotto i 20.000 € di reddito (~22.024 € di RAL) non modellato
 6. addizionali: modellate solo Milano/Lombardia (le aliquote sono parametri)
 7. addizionali imputate all'anno corrente (non all'anno di versamento effettivo)
+8. dal 2026, il meccanismo di "sterilizzazione" del beneficio della riduzione
+   IRPEF per redditi complessivi sopra 200.000 € non è modellato

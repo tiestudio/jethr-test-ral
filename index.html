@@ -149,6 +149,32 @@
   .warn-banner li { margin: 3px 0; }
 
   .headline { display: flex; flex-wrap: wrap; gap: 16px; }
+
+  /* ---------- Toggle addizionali (live, dentro la scheda risultati) ---------- */
+  .add-toggle-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--ink-soft);
+  }
+  .add-toggle-label { cursor: pointer; }
+  .add-toggle-label b { color: var(--ink); font-weight: 500; }
+  .add-toggle-note { color: var(--ink-soft); }
+  .switch {
+    position: relative; display: inline-block; width: 38px; height: 22px; flex: none;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch .slider {
+    position: absolute; inset: 0; background: var(--line); border-radius: 999px;
+    cursor: pointer; transition: background .18s;
+  }
+  .switch .slider::before {
+    content: ""; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: transform .18s;
+    box-shadow: 0 1px 2px rgba(26,28,26,.25);
+  }
+  .switch input:checked + .slider { background: var(--keep); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+  .switch input:focus-visible + .slider { outline: 2px solid var(--focus); outline-offset: 2px; }
   .big-num { flex: 1 1 200px; }
   .big-num .cap {
     font-size: 13px; color: var(--ink-soft); margin-bottom: 6px;
@@ -191,6 +217,47 @@
 
   /* ---------- Breakdown table (flexbox: importo a sx, etichetta a dx) ---------- */
   .breakdown { margin-top: 30px; border-top: 1px solid var(--line); }
+
+  /* ---------- Dettaglio completo (verifica calcoli intermedi) ---------- */
+  .detail-verifica { margin-top: 18px; }
+  .detail-verifica > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px;
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+    color: var(--ink-soft); padding: 8px 0;
+  }
+  .detail-verifica > summary::-webkit-details-marker { display: none; }
+  .detail-verifica > summary:hover { color: var(--keep); }
+  .detail-verifica .chevron { transition: transform .15s; }
+  .detail-verifica[open] > summary .chevron { transform: rotate(180deg); }
+  .detail-verifica-body {
+    margin-top: 8px; padding: 14px 16px; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  .dv-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 6px 0; font-size: 13px; border-bottom: 1px dashed var(--line);
+  }
+  .dv-row:last-child { border-bottom: none; }
+  .dv-row .dv-name { color: var(--ink-soft); }
+  .dv-row .dv-amt {
+    font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+    color: var(--ink); font-weight: 500; white-space: nowrap;
+  }
+  .dv-row.dv-total .dv-name, .dv-row.dv-total .dv-amt { color: var(--keep); font-weight: 600; }
+  .dv-info {
+    width: 15px; height: 15px; margin-left: 6px; flex: none;
+    border: 1px solid var(--line); border-radius: 50%; background: transparent;
+    color: var(--ink-soft); font-size: 10px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: "Space Grotesk", sans-serif; vertical-align: middle;
+  }
+  .dv-info:hover, .dv-info[aria-expanded="true"] { border-color: var(--keep); color: var(--keep); }
+  .dv-explain {
+    font-size: 12px; color: var(--ink-soft); font-style: italic;
+    padding: 8px 0 8px; margin-top: 0;
+  }
+  .dv-explain[hidden] { display: none; }
   .brow { padding: 15px 0; border-bottom: 1px solid var(--line); }
   .brow-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
   .brow .left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -227,8 +294,8 @@
   .brow.subinfo .brow-top::before {
     content: "";
     position: absolute;
-    left: -22px; top: -14px;
-    width: 14px; height: 24px;
+    left: -22px; top: -6px;
+    width: 14px; height: 16px;
     border-left: 1.5px solid var(--line);
     border-bottom: 1.5px solid var(--line);
     border-bottom-left-radius: 6px;
@@ -391,6 +458,17 @@
       </div>
     </div>
 
+    <div class="add-toggle-row">
+      <label class="switch">
+        <input type="checkbox" id="resultIncludiAdd" />
+        <span class="slider" aria-hidden="true"></span>
+      </label>
+      <label for="resultIncludiAdd" class="add-toggle-label">
+        Includi addizionali regionale e comunale <b id="addToggleAmt"></b>
+        <span class="add-toggle-note">— si versano di fatto l'anno successivo</span>
+      </label>
+    </div>
+
     <!-- Waterfall -->
     <div class="waterfall">
       <div class="wf-title">Come si distribuisce il lordo</div>
@@ -400,6 +478,15 @@
 
     <!-- Breakdown -->
     <div class="breakdown" id="breakdown"></div>
+
+    <!-- Dettaglio completo (verifica dei calcoli intermedi) -->
+    <details class="detail-verifica">
+      <summary>
+        <span>Mostra il dettaglio completo del calcolo</span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="detail-verifica-body" id="detailVerifica"></div>
+    </details>
   </section>
 
   <!-- SETTINGS -->
@@ -432,7 +519,7 @@
           <input id="setCom" type="number" step="0.01" value="0.80" />
         </div>
         <div class="toggle-row">
-          <input id="setIncludiAdd" type="checkbox" checked />
+          <input id="setIncludiAdd" type="checkbox" />
           <label for="setIncludiAdd">Includi le addizionali nel netto annuo (si versano di fatto l'anno successivo)</label>
         </div>
         <div class="settings-note">
@@ -452,7 +539,7 @@
 const CONFIG = {
   anno: "2025",
   mensilita: 13,
-  includiAddizionali: true,
+  includiAddizionali: false,
   inps: { aliquotaDipendente: 0.0919 },
   irpef: {
     "2025": [ {soglia:28000,aliquota:0.23}, {soglia:50000,aliquota:0.35}, {soglia:null,aliquota:0.43} ],
@@ -606,8 +693,16 @@ function syncSettings(){
 ["setAnno","setInps","setReg","setCom","setIncludiAdd"].forEach(id => {
   $("#"+id).addEventListener("change", () => {
     syncSettings();
+    $("#resultIncludiAdd").checked = CONFIG.includiAddizionali;
     if($("#results").classList.contains("show")) render();
   });
+});
+
+// toggle live nella scheda risultati: stesso stato dei settings, aggiornamento immediato
+$("#resultIncludiAdd").addEventListener("change", () => {
+  CONFIG.includiAddizionali = $("#resultIncludiAdd").checked;
+  $("#setIncludiAdd").checked = CONFIG.includiAddizionali;
+  render();
 });
 
 // la chip "anno" è live, non un'ipotesi fissa: apre i parametri e ci porta l'attenzione
@@ -631,10 +726,16 @@ function render(){
   if(ral<=0){ ralInput.focus(); return; }
   const r = calcolaNetto(ral, CONFIG);
 
-  // ---- Warning: semplificazioni che diventano rilevanti sopra ~50.000 € ----
+  // ---- Warning: semplificazioni rilevanti sotto ~20.000 € o sopra ~50.000 € di reddito ----
   const warn = $("#warnBanner");
-  if(ral > 50000){
-    const punti = [];
+  const punti = [];
+  let titolo = "";
+
+  if(r.imponibileFiscale <= 20000){
+    titolo = "Sotto i 20.000 € di reddito il risultato è meno preciso.";
+    punti.push("Per redditi fino a 20.000 €, spetta un bonus in busta paga esente da imposte (Legge di Bilancio 2025), non modellato in questo prototipo — il netto reale sarebbe quindi più alto di quanto mostrato qui.");
+  } else if(ral > 50000){
+    titolo = "Sopra i 50.000 € il risultato è meno preciso.";
     if(ral > 55008){
       punti.push("Oltre ~55.008 € di RAL, l'INPS applica un'aliquota aggiuntiva dell'1% sulla quota eccedente (non inclusa nel calcolo).");
     }
@@ -645,11 +746,14 @@ function render(){
       punti.push("Dal 2026, sopra i 200.000 € di reddito complessivo si applica un meccanismo di sterilizzazione del beneficio della riduzione IRPEF, non modellato qui.");
     }
     punti.push("Il calcolo assume nessun altro reddito o onere deducibile: sopra i 75.000 € la normativa introduce limiti aggiuntivi alle detrazioni per spese, qui non considerati.");
+  }
+
+  if(punti.length){
     warn.hidden = false;
     warn.innerHTML = `
       <span class="icon">!</span>
       <div class="body">
-        <b>Sopra i 50.000 € il risultato è meno preciso.</b> Il prototipo è stato validato sul caso standard; a questo livello di reddito entrano in gioco regole che qui sono state semplificate:
+        <b>${titolo}</b> Il prototipo è stato validato sul caso standard; a questo livello di reddito entrano in gioco regole che qui sono state semplificate:
         <ul>${punti.map(p => `<li>${p}</li>`).join("")}</ul>
       </div>`;
   } else {
@@ -662,6 +766,41 @@ function render(){
   $("#nettoMensile").innerHTML = eurBig(r.nettoMensile);
   $("#totTrattenute").innerHTML = eurBig(r.totaleTrattenute);
   $("#mensLabel").textContent = "(su "+CONFIG.mensilita+")";
+
+  // toggle addizionali: riflette lo stato corrente e mostra quanto cambierebbe il netto
+  $("#resultIncludiAdd").checked = CONFIG.includiAddizionali;
+  const addRaw = r.addizionali.regionale + r.addizionali.comunale;
+  $("#addToggleAmt").textContent = "(" + eur(addRaw) + ")";
+
+  // ---- Dettaglio completo (verifica) — sempre i valori grezzi, a prescindere dal toggle ----
+  const dv = $("#detailVerifica");
+  const dvRows = [
+    ["Retribuzione annua lorda (RAL)", r.ral, null],
+    ["Contributi INPS", r.contributiInps, null],
+    ["Imponibile fiscale", r.imponibileFiscale, "La base su cui si calcola l'IRPEF: la RAL meno i contributi INPS."],
+    ["IRPEF lorda", r.irpef.lorda, "L'imposta calcolata sui soli scaglioni, prima di sottrarre le detrazioni."],
+    ["Detrazione lavoro dipendente", r.irpef.detrLavoro, "Sconto sull'IRPEF lorda per chi ha reddito da lavoro dipendente; si riduce all'aumentare del reddito."],
+    ["Ulteriore detrazione (cuneo)", r.irpef.detrUlt, "Sconto aggiuntivo sull'IRPEF lorda per i redditi tra 20.000 e 40.000 €."],
+    ["IRPEF netta", r.irpef.netta, null],
+    ["Addizionale regionale (Lombardia)", r.addizionali.regionale, null],
+    ["Addizionale comunale (Milano)", r.addizionali.comunale, null],
+  ];
+  dv.innerHTML = dvRows.map(([n,v,exp], i) => {
+    const btn = exp ? `<button class="dv-info" data-i="${i}" aria-expanded="false" aria-label="Spiega ${n}">i</button>` : "";
+    const explainDiv = exp ? `<div class="dv-explain" id="dvExplain${i}" hidden>${exp}</div>` : "";
+    return `<div class="dv-row"><span class="dv-name">${n}${btn}</span><span class="dv-amt">${eur2(v)}</span></div>${explainDiv}`;
+  }).join("") + `
+    <div class="dv-row dv-total"><span class="dv-name">Netto annuo (con addizionali)</span><span class="dv-amt">${eur2(r.nettoAnnuo - (CONFIG.includiAddizionali?0:addRaw))}</span></div>
+    <div class="dv-row dv-total"><span class="dv-name">Netto annuo (senza addizionali)</span><span class="dv-amt">${eur2(CONFIG.includiAddizionali? r.nettoAnnuo+addRaw : r.nettoAnnuo)}</span></div>`;
+
+  dv.querySelectorAll(".dv-info").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const exp = $("#dvExplain"+btn.dataset.i);
+      const willOpen = exp.hidden;
+      exp.hidden = !willOpen;
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
 
   // ---- Waterfall ----
   const segs = [
